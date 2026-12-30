@@ -21,9 +21,16 @@ const SIZE := Vector3(CELLS) * CELL
 const NEST := Vector3(16, 5, 16)
 const NEST_RADIUS := Vector3(5.5, 2.6, 5.5)
 
+## Hoehe des flachen Bodens der grossen Flaeche.
+const FLOOR := 3.3
+
 const STRIDE := Vector3i(1, 65, 65 * 41)
 
 var density := PackedByteArray()
+## Stellen, unter denen nicht gegraben wird, damit nichts in der Luft haengt.
+var protected: Array[Vector3] = []
+## Zaehlt jede Grabung mit, damit die Wegsuche Aenderungen bemerkt.
+var version := 0
 var _chunks := {}
 var _dirty: Array[Vector3i] = []
 var _material: StandardMaterial3D
@@ -80,14 +87,22 @@ func load_snapshot(data: PackedByteArray) -> void:
 
 
 func can_dig(at: Vector3, radius: float) -> bool:
+	if at.y < FLOOR + 0.6 and Vector2(at.x - NEST.x, at.z - NEST.z).length() < 4.0:
+		return false
+	for point in protected:
+		if Vector2(at.x - point.x, at.z - point.z).length() < 2.0 \
+				and at.y < point.y + 0.6 and at.y > point.y - 3.0:
+			return false
 	var margin := BORDER + radius
 	return at.x > margin and at.z > margin and at.y > margin \
 		and at.x < SIZE.x - margin and at.z < SIZE.z - margin and at.y < SIZE.y
 
 
 ## Graebt eine Kugel ab. Baut die betroffenen Bloecke danach neu auf.
-func dig(at: Vector3, radius: float) -> void:
-	_carve(at, radius)
+## Liefert, ob dabei nennenswert Erde weggekommen ist.
+func dig(at: Vector3, radius: float) -> bool:
+	var removed := _carve(at, radius)
+	version += 1
 	var reach := radius + 2.0
 	var low := Vector3i(((at - Vector3.ONE * reach) / CELL).floor())
 	var high := Vector3i(((at + Vector3.ONE * reach) / CELL).ceil())
@@ -97,11 +112,48 @@ func dig(at: Vector3, radius: float) -> void:
 				var chunk := Vector3i(x, y, z)
 				_dirty.erase(chunk)
 				_dirty.push_front(chunk)
+	return removed > 250
 
 
 func is_solid(at: Vector3) -> bool:
-	var c := Vector3i((at / CELL).round()).clamp(Vector3i.ZERO, CELLS)
-	return density[_index(c.x, c.y, c.z)] >= SOLID
+	return sample(at) >= SOLID
+
+
+## Dichte an beliebiger Stelle, zwischen den Rasterpunkten gemittelt.
+func sample(at: Vector3) -> float:
+	var p := (at / CELL).clamp(Vector3.ZERO, Vector3(CELLS) - Vector3.ONE * 0.001)
+	var b := Vector3i(p)
+	var f := p - Vector3(b)
+	var i := _index(b.x, b.y, b.z)
+	return lerpf(
+		lerpf(lerpf(density[i], density[i + 1], f.x), lerpf(density[i + 65], density[i + 66], f.x), f.y),
+		lerpf(lerpf(density[i + 2665], density[i + 2666], f.x),
+			lerpf(density[i + 2730], density[i + 2731], f.x), f.y), f.z)
+
+
+## Richtung aus der Erde heraus.
+func normal_at(at: Vector3) -> Vector3:
+	var e := 0.3
+	var n := Vector3(
+		sample(at - Vector3(e, 0, 0)) - sample(at + Vector3(e, 0, 0)),
+		sample(at - Vector3(0, e, 0)) - sample(at + Vector3(0, e, 0)),
+		sample(at - Vector3(0, 0, e)) - sample(at + Vector3(0, 0, e)))
+	return n.normalized() if n.length() > 0.5 else Vector3.UP
+
+
+## Naechste Stelle auf der Oberflaeche.
+func to_surface(at: Vector3) -> Vector3:
+	for i in 2:
+		at -= normal_at(at) * (SOLID - sample(at)) / SLOPE
+	return at
+
+
+## Ist rund um diese Stelle genug Luft, zum Beispiel fuer eine Bank?
+func is_open(at: Vector3, radius: float) -> bool:
+	for dir: Vector3 in [Vector3.ZERO, Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, Vector3.BACK]:
+		if is_solid(at + dir * radius):
+			return false
+	return true
 
 
 func fingerprint() -> String:
@@ -148,7 +200,8 @@ func _mark_all() -> void:
 				_dirty.append(Vector3i(x, y, z))
 
 
-func _carve(at: Vector3, radius: float) -> void:
+func _carve(at: Vector3, radius: float) -> int:
+	var removed := 0
 	var reach := radius + 1.4
 	var low := Vector3i(((at - Vector3.ONE * reach) / CELL).floor()).clamp(Vector3i.ZERO, CELLS)
 	var high := Vector3i(((at + Vector3.ONE * reach) / CELL).ceil()).clamp(Vector3i.ZERO, CELLS)
@@ -158,7 +211,9 @@ func _carve(at: Vector3, radius: float) -> void:
 				var i := _index(x, y, z)
 				var d := _to_density(at.distance_to(Vector3(x, y, z) * CELL) - radius)
 				if d < density[i]:
+					removed += density[i] - d
 					density[i] = d
+	return removed
 
 
 func _carve_nest() -> void:

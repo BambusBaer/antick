@@ -1,14 +1,26 @@
 # Antick
 
 Koop-Spiel für bis zu vier Ameisen: Bau graben, Zeckenwellen überstehen.
-Dieser Stand ist ein **Techniktest**. Es gibt noch keine Zecken, keine Bänke
-und keinen Spielstand.
+Dieser Stand ist eine **frühe Testversion** mit drei Nächten.
 
-## Was schon geht
+## So läuft eine Runde
 
-- Eine Ameise eröffnet das Spiel, bis zu drei weitere treten bei.
-- Alle graben frei im selben Erdreich. Wer später kommt, bekommt den aktuellen Bau.
-- Ameise mit Animationen für Laufen, Warten und Zubeißen.
+1. Ihr schlüpft aus dem Kokon und habt kurz Zeit zum Graben.
+2. Ein Heulschrei verrät, aus welcher Richtung die Zecken nachts kommen.
+3. Mit den Zangen haltet ihr die erste Welle von der Brut fern. Besiegte Zecken
+   lassen Chitin und Blut fallen.
+4. Tagsüber schürft ihr draußen Blatt, Harz und Kiesel. Wer am Lager vorbeiläuft,
+   lädt alles ab.
+5. In einer selbst gegrabenen Kammer baut ihr Waffenbank und Kochstelle.
+6. Große Zecken saugen sich fest: Mitspieler beißen sie los, oder du triffst im
+   Kreis-Minispiel den grünen Bereich.
+
+Blut ist Leben und Körpergröße. Ohne Blut schlüpfst du nach ein paar Sekunden neu.
+Ist die Brut zerstört, ist die Runde verloren. Nach der letzten Nacht geht es mit
+demselben Bau in einer härteren Staffel weiter.
+
+Noch nicht dabei: Spielstand, weitere Bänke, Verteidigungsanlagen, Mindestabstand
+zwischen Tunneln, einstellbare Wellenzahl.
 
 ## Ausprobieren
 
@@ -25,18 +37,26 @@ der UDP-Port 24270 weitergeleitet sein.
 | --- | --- |
 | WASD, Maus | laufen, umsehen; gegen eine Wand laufen heißt klettern |
 | Leertaste | springen |
-| Linke Maustaste | graben |
+| Linke Maustaste | beißen, graben, schürfen |
+| Rechte Maustaste | mit dem Speer stechen |
+| 1, 2 | bauen und herstellen, was unten rechts steht |
+| Q, E, F | im Kreis-Minispiel die angezeigte Taste |
+| Enter | nach Sieg oder Niederlage weiter (Gastgeber) |
 | Esc | Menü |
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
+| `scripts/round.gd` | Regeln: Tag und Nacht, Blut, Rohstoffe, Bänke |
+| `scripts/swarm.gd`, `paths.gd` | Zecken und ihre Wegsuche |
 | `scripts/soil.gd` | grabbares Erdreich |
-| `scripts/ant.gd` | Ameise und Steuerung |
-| `scripts/main.gd` | Menü, Verbindung, Verteilen der Grabungen |
-| `tools/build_ant.py` | baut die Modelle in `models/` mit Blender 5.3 |
-| `tools/netztest.sh` | prüft mit mehreren Ameisen, ob alle denselben Bau haben |
+| `scripts/ant.gd`, `hud.gd` | Ameise, Steuerung und Anzeige |
+| `scripts/main.gd` | Menü, Verbindung, Licht |
+| `tools/build_*.py` | bauen Modelle (Blender 5.3) und Geräusche |
+| `tools/spieltest.gd` | spielt die Regeln automatisch durch |
+| `tools/netztest.sh` | prüft, ob alle Ameisen denselben Bau haben |
+| `tools/bilder.gd` | macht Kontrollbilder |
 
 ## Lizenz
 

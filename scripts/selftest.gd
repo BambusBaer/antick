@@ -13,10 +13,6 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.trim_prefix("--").split("=")
 		_args[parts[0]] = parts[1] if parts.size() > 1 else "1"
-	if _args.has("shot"):
-		# Ohne Grafikkarte dauert jedes Bild lange, deshalb nur die Aufnahmen
-		# zeichnen. Braucht --fixed-fps nicht, weil der Test in echter Zeit laeuft.
-		RenderingServer.render_loop_enabled = false
 	_run.call_deferred()
 
 
@@ -57,46 +53,11 @@ func _run() -> void:
 	print("ERGEBNIS ameisen=%d erde=%s veraendert=%s weg=%.1f bild_ms=%.1f/%.1f/%.1f y=%.1f" % [
 		main.ants.size(), main.soil.fingerprint(), before != main.soil.fingerprint(),
 		away, frames[frames.size() / 2] / 1000.0, frames[frames.size() * 95 / 100] / 1000.0, frames[-1] / 1000.0, ant.position.y])
-	if _args.has("shot"):
-		await _shots(main, ant)
 	if _args.get("role") == "host":
 		await _until(func() -> bool: return main.ants.size() == 1, 20)
 	main.leave()
 	await _wait(0.3)
 	get_tree().quit(0 if away > 4 else 1)
-
-
-func _shots(main: Node, ant: Ant) -> void:
-	var path: String = _args["shot"]
-	RenderingServer.render_loop_enabled = true
-	await _save(path + "_ego.png")
-	var camera := Camera3D.new()
-	main.add_child(camera)
-	camera.make_current()
-	for other: Ant in main.ants.values():
-		if other == ant:
-			continue
-		# Nah heran, von schraeg vorne.
-		camera.fov = 60
-		camera.global_position = other.global_position + other.global_basis * Vector3(0.9, 0.55, -1.7)
-		camera.look_at(other.global_position + Vector3.DOWN * 0.1)
-		await _save(path + "_ameise.png")
-		break
-	camera.global_position = Soil.NEST + Vector3(4.2, 0.6, 1.0)
-	camera.look_at(Soil.NEST + Vector3(-3, -0.6, -1.5))
-	camera.fov = 90
-	await _save(path + "_bau.png")
-	camera.global_position = Vector3(3, 23, 38)
-	camera.look_at(Vector3(16, 11, 16))
-	camera.fov = 55
-	await _save(path + "_aussen.png")
-
-
-func _save(path: String) -> void:
-	for i in 4:
-		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(path)
 
 
 func _wait(seconds: float) -> void:
