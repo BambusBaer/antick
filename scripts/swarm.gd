@@ -14,6 +14,10 @@ const SEND_INTERVAL := 0.1
 const FIELDS := 12
 ## Blut je Sekunde, das eine festgesaugte Zecke zieht.
 const SUCK := 7.0
+const CRAWL_SOUND := preload("res://sounds/krabbeln.wav")
+## Leises Krabbeln, so weit ist es zu hoeren.
+const CRAWL_RANGE := 14.0
+const CRAWL_VOLUME := -6.0
 
 var round_state: Node  # Round, ohne Typ wegen gegenseitiger Abhaengigkeit
 var soil: Soil
@@ -278,7 +282,17 @@ func _make_view(kind: int, at: Vector3) -> Dictionary:
 	for clip in ["krabbeln", "saugen"]:
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	player.play("krabbeln")
-	return {"node": node, "player": player, "skeleton": node.find_child("Skeleton3D"), "kind": kind,
+	# Raeumlicher Ton, damit man hoert, woher sie kommt. Grosse klingen tiefer.
+	var crawl := AudioStreamPlayer3D.new()
+	crawl.stream = CRAWL_SOUND
+	crawl.max_distance = CRAWL_RANGE
+	crawl.unit_size = CRAWL_RANGE / 4.0
+	crawl.volume_db = CRAWL_VOLUME
+	crawl.pitch_scale = (1.25 if kind == NYMPH else 0.85) * randf_range(0.9, 1.1)
+	node.add_child(crawl)
+	crawl.finished.connect(crawl.play)
+	crawl.play(randf() * CRAWL_SOUND.get_length())
+	return {"node": node, "crawl": crawl, "player": player, "skeleton": node.find_child("Skeleton3D"), "kind": kind,
 		"at": at, "heading": Vector3.FORWARD, "normal": Vector3.UP, "slot": -1, "size": KINDS[kind].size}
 
 
@@ -289,6 +303,8 @@ func _process(delta: float) -> void:
 		var ant: Ant = round_state.ant_in_slot(view.slot)
 		var base: float = KINDS[view.kind].size
 		var goal := Basis.IDENTITY
+		# Nur wer wirklich krabbelt, ist zu hoeren.
+		view.crawl.stream_paused = ant != null or node.position.distance_to(view.at) < 0.04
 		if ant:
 			# Sitzt der Ameise schraeg vorne auf dem Kopf.
 			var s := ant.size

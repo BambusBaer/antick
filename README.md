@@ -15,6 +15,8 @@ Dieser Stand ist eine **frühe Testversion** mit drei Nächten.
 6. Große Zecken saugen sich fest: Mitspieler beißen sie los, oder du triffst im
    Kreis-Minispiel den grünen Bereich.
 
+Oben zeigt ein Kompass, wohin du schaust. Krabbelnde Zecken kannst du hören.
+
 Blut ist Leben und Körpergröße. Ohne Blut schlüpfst du nach ein paar Sekunden neu.
 Ist die Brut zerstört, ist die Runde verloren. Nach der letzten Nacht geht es mit
 demselben Bau in einer härteren Staffel weiter.

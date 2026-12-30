@@ -82,6 +82,15 @@ def main():
         return burst * min((1 - p) * 4, 1.0) * (voice + 1.6 * rasp())
 
     save("daemonenlachen", 3.6, demon)
+    scratch = Noise(0.6)
+    # Viele kleine Beinchen: unregelmaessige, trockene Klicks.
+    steps = [i / 14 + rng.uniform(-0.02, 0.02) for i in range(14)]
+
+    def crawl(t, p):
+        level = sum(math.exp(-(t - s) * 220) for s in steps if 0 <= t - s < 0.03)
+        return scratch() * level
+
+    save("krabbeln", 1.0, crawl)
 
 
 main()
