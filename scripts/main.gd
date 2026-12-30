@@ -21,6 +21,7 @@ var _menu: Control
 var _address: LineEdit
 var _status: Label
 var _hud: Hud
+var _defeat: Defeat
 var _sun: DirectionalLight3D
 var _environment: Environment
 var _sky: ProceduralSkyMaterial
@@ -227,7 +228,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and event.keycode != KEY_SPACE:
 		if round_state.state.phase == "gewonnen":
 			round_state.next_season()
-		elif round_state.state.phase == "verloren":
+		elif round_state.state.phase == "verloren" and _defeat.can_continue():
 			restart()
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		_resume()
@@ -309,6 +310,10 @@ func _build_interface() -> void:
 	_hud.round_state = round_state
 	_hud.hide()
 	layer.add_child(_hud)
+
+	_defeat = Defeat.new()
+	_defeat.round_state = round_state
+	layer.add_child(_defeat)
 
 	_menu = _panel(layer)
 	var box: VBoxContainer = _menu.find_child("Box", true, false)

@@ -11,6 +11,8 @@ const FIRST_DAY := 40.0
 const DAY := 100.0
 const HOWL_BEFORE := 10.0
 const BROOD_LIFE := 200.0
+## Die Lebenspunkte der Brut, als Eier gezaehlt.
+const EGGS := 20
 const RESPAWN := 5.0
 ## Je Rohstoff, damit volle Erdtaschen nicht die Beute verhindern.
 const BAG_SIZE := 15
@@ -132,7 +134,8 @@ func begin(new_soil: Soil, received := {}) -> void:
 		for kind: String in NAMES:
 			stock[kind] = 0
 		state = {"phase": "tag", "time": FIRST_DAY, "wave": 0, "level": 1, "brood": BROOD_LIFE,
-			"stock": stock, "benches": [], "spots": amounts, "pickups": {}, "ticks": 0, "from": 0}
+			"stock": stock, "benches": [], "spots": amounts, "pickups": {}, "ticks": 0, "from": 0,
+			"kills": [0, 0], "gnawed": [0.0, 0.0]}
 		for id: int in slots:
 			add_player(id)
 		# Die erste Wegsuche schon jetzt, damit sie nachts bereitsteht.
@@ -323,7 +326,12 @@ func take_blood(id: int, amount: float) -> float:
 	return got
 
 
-func damage_brood(amount: float) -> void:
+func eggs_lost() -> int:
+	return EGGS - ceili(state.brood / BROOD_LIFE * EGGS)
+
+
+func damage_brood(amount: float, kind: int) -> void:
+	state.gnawed[kind] += minf(amount, maxf(state.brood, 0.0))
 	state.brood -= amount
 	if state.brood <= 0 and state.phase != "verloren":
 		state.brood = 0.0
@@ -334,6 +342,7 @@ func damage_brood(amount: float) -> void:
 
 
 func on_tick_died(tick: Dictionary) -> void:
+	state.kills[tick.kind] += 1
 	for i in Swarm.KINDS[tick.kind].chitin:
 		_drop("chitin", tick.at)
 	for i in clampi(1 + int(tick.blood / 15.0), 1, 4):
@@ -514,6 +523,7 @@ func next_season() -> void:
 	state.wave = 0
 	state.time = DAY
 	state.brood = BROOD_LIFE
+	state.gnawed = [0.0, 0.0]
 	_howled = false
 	_tell.rpc("Staffel %d: Die Zecken werden zäher." % state.level)
 

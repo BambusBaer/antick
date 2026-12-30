@@ -154,7 +154,7 @@ func _move(id: int, tick: Dictionary, delta: float) -> void:
 			return
 		goal = target.position
 	elif tick.at.distance_to(brood) < 1.9:
-		round_state.damage_brood(info.gnaw * size * delta)
+		round_state.damage_brood(info.gnaw * size * delta, tick.kind)
 		tick.heading = (brood - tick.at).normalized()
 		return
 	else:

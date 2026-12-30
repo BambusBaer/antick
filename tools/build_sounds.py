@@ -71,6 +71,17 @@ def main():
     save("fertig", 0.6, lambda t, p: build((392, 523, 659, 784)[min(int(p * 4), 3)], 2) * (1 - p))
     ouch = Tone()
     save("aua", 0.3, lambda t, p: ouch(720 - 380 * p, 4) * (1 - p))
+    deep, deeper, rasp = Tone(), Tone(), Noise(0.3)
+
+    def demon(t, p):
+        # "Ha ha ha": kurze Stoesse, die immer tiefer werden.
+        beat = (t * 4.2) % 1.0
+        burst = math.sin(math.pi * min(beat / 0.7, 1.0)) ** 0.6 if beat < 0.7 else 0.0
+        pitch = 150 - 75 * p - 25 * beat
+        voice = deep(pitch, 9) + deeper(pitch * 0.503, 7)
+        return burst * min((1 - p) * 4, 1.0) * (voice + 1.6 * rasp())
+
+    save("daemonenlachen", 3.6, demon)
 
 
 main()
