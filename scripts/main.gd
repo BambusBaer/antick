@@ -36,6 +36,9 @@ func _ready() -> void:
 	round_state.name = "Round"
 	round_state.ants = ants
 	add_child(round_state)
+	var sun_face := SunFace.new()
+	sun_face.round_state = round_state
+	add_child(sun_face)
 	_build_interface()
 	round_state.message.connect(_hud.announce)
 	multiplayer.peer_connected.connect(_on_peer_connected)
