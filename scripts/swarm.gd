@@ -14,7 +14,6 @@ const SEND_INTERVAL := 0.1
 const FIELDS := 12
 ## Blut je Sekunde, das eine festgesaugte Zecke zieht.
 const SUCK := 7.0
-const CRAWL_SOUND := preload("res://sounds/krabbeln.wav")
 ## Leises Krabbeln, so weit ist es zu hoeren.
 const CRAWL_RANGE := 14.0
 const CRAWL_VOLUME := -6.0
@@ -284,14 +283,14 @@ func _make_view(kind: int, at: Vector3) -> Dictionary:
 	player.play("krabbeln")
 	# Raeumlicher Ton, damit man hoert, woher sie kommt. Grosse klingen tiefer.
 	var crawl := AudioStreamPlayer3D.new()
-	crawl.stream = CRAWL_SOUND
+	crawl.stream = load("res://sounds/krabbeln.wav")
 	crawl.max_distance = CRAWL_RANGE
 	crawl.unit_size = CRAWL_RANGE / 4.0
 	crawl.volume_db = CRAWL_VOLUME
 	crawl.pitch_scale = (1.25 if kind == NYMPH else 0.85) * randf_range(0.9, 1.1)
 	node.add_child(crawl)
 	crawl.finished.connect(crawl.play)
-	crawl.play(randf() * CRAWL_SOUND.get_length())
+	crawl.play(randf() * crawl.stream.get_length())
 	return {"node": node, "crawl": crawl, "player": player, "skeleton": node.find_child("Skeleton3D"), "kind": kind,
 		"at": at, "heading": Vector3.FORWARD, "normal": Vector3.UP, "slot": -1, "size": KINDS[kind].size}
 
